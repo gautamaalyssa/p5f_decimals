@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Decimal Dash 🔢</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:#0f0f1a;display:flex;align-items:center;justify-content:center;
+  min-height:100vh;overflow:hidden;font-family:'Nunito',sans-serif;}
+#wrap{position:relative;width:900px;height:520px;overflow:hidden;border-radius:12px;
+  box-shadow:0 0 40px rgba(99,102,241,0.4);}
+#gc{display:block;}
+#hud{position:absolute;top:0;left:0;width:900px;height:44px;
+  background:rgba(0,0,0,0.75);border-bottom:2px solid #1e1b4b;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;pointer-events:none;z-index:10;}
+.hi{font-family:'Press Start 2P',monospace;font-size:9px;color:#a5b4fc;}
+#hud-mid{display:flex;align-items:center;gap:8px;}
+#hprog-bar{width:130px;height:7px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;}
+#hprog-fill{height:100%;border-radius:99px;width:0%;transition:width 0.3s;}
+
+/* Q panel */
+#qpanel{position:absolute;bottom:0;left:0;width:900px;background:#fff;
+  border-top:4px solid #6366f1;padding:11px 14px 9px;z-index:30;display:none;}
+#qp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+#qp-badge{font-family:'Press Start 2P',monospace;font-size:8px;color:#4338ca;}
+#qp-tr{display:flex;align-items:center;gap:5px;}
+#qp-tl{font-family:'Press Start 2P',monospace;font-size:8px;color:#dc2626;}
+#qp-tbar{width:110px;height:6px;background:#fee2e2;border-radius:99px;overflow:hidden;}
+#qp-tf{height:100%;background:#dc2626;border-radius:99px;transition:width 15s linear;}
+#qp-q{font-size:16px;font-weight:900;color:#111;line-height:1.7;margin-bottom:9px;}
+#qp-opts{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:7px;margin-bottom:7px;}
+.qo{font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;
+  background:#f5f3ff;border:2px solid #c4b5fd;color:#4338ca;
+  padding:8px 6px;border-radius:8px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  min-height:40px;transition:all 0.1s;}
+.qo:hover:not(:disabled){background:#ede9fe;border-color:#6366f1;}
+.qo.correct{background:#f0fdf4!important;border-color:#22c55e!important;color:#15803d!important;}
+.qo.wrong{background:#fef2f2!important;border-color:#fca5a5!important;
+  color:#9ca3af!important;text-decoration:line-through;}
+.qo:disabled{cursor:default;}
+#qp-fb{font-size:11px;font-weight:800;min-height:14px;}
+#qp-fb.ok{color:#15803d;}#qp-fb.err{color:#dc2626;}
+
+/* Screens */
+.scr{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:20px;
+  background:linear-gradient(135deg,#0f0f1a,#1e1b4b);}
+.scr.hide{display:none;}
+.scr-title{font-family:'Press Start 2P',monospace;font-size:clamp(16px,3vw,26px);
+  color:#a5b4fc;text-shadow:0 0 20px rgba(165,180,252,0.5);margin-bottom:6px;line-height:1.4;}
+.scr-sub{font-family:'Press Start 2P',monospace;font-size:8px;color:#818cf8;margin-bottom:12px;line-height:1.8;}
+.scr-info{font-size:12px;color:#c7d2fe;line-height:2.2;max-width:500px;
+  background:rgba(255,255,255,0.05);border:1px solid rgba(165,180,252,0.2);
+  border-radius:10px;padding:12px 16px;text-align:left;margin-bottom:14px;}
+.scr-info b{color:#fbbf24;}
+.scr-btn{font-family:'Press Start 2P',monospace;font-size:10px;background:transparent;
+  border:2px solid #6366f1;color:#a5b4fc;padding:12px 30px;cursor:pointer;letter-spacing:1px;}
+.scr-btn:hover{background:#6366f1;color:#fff;}
+.win-stat{font-family:'Press Start 2P',monospace;font-size:9px;color:#fbbf24;margin-bottom:8px;line-height:2;}
+.round-badge{font-size:48px;margin-bottom:6px;}
+.round-pills{display:flex;gap:8px;justify-content:center;margin-bottom:12px;}
+.pill{font-family:'Press Start 2P',monospace;font-size:8px;padding:6px 14px;border-radius:99px;opacity:0.4;}
+.pill.done{opacity:1;}
+.pill.active{opacity:1;box-shadow:0 0 14px currentColor;}
+
+/* Mobile */
+#mob{display:none;position:absolute;bottom:180px;right:12px;z-index:20;}
+.mbtn{width:60px;height:60px;background:rgba(99,102,241,0.2);
+  border:2px solid rgba(165,180,252,0.4);border-radius:50%;
+  font-size:28px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;-webkit-user-select:none;user-select:none;color:#a5b4fc;}
+.mbtn:active{background:rgba(99,102,241,0.4);}
+@media(hover:none),(pointer:coarse){#mob{display:block;}}
+@media(max-width:940px){#wrap{transform:scale(0.88);transform-origin:center center;}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="gc" width="900" height="520"></canvas>
+<!-- HUD drawn on canvas -->
+
+<div id="qpanel">
+  <div id="qp-top">
+    <div id="qp-badge">🔢 DECIMAL CHALLENGE!</div>
+    <div id="qp-tr">
+      <div id="qp-tl">⏱<span id="qt-s">15</span>s</div>
+      <div id="qp-tbar"><div id="qp-tf"></div></div>
+    </div>
+  </div>
+  <div id="qp-q"></div>
+  <div id="qp-opts"></div>
+  <div id="qp-fb"></div>
+</div>
+
+<div id="mob"><div class="mbtn" ontouchstart="doJump()">▲</div></div>
+
+<!-- TITLE -->
+<div class="scr" id="s-title">
+  <div style="font-size:44px;margin-bottom:8px">🔢</div>
+  <div class="scr-title">DECIMAL DASH</div>
+  <div class="scr-sub">3 ROUNDS · RUN · JUMP · ANSWER!</div>
+  <div class="scr-info">
+    <div>🏃 <b>Run & jump</b> freely — Space / tap to jump</div>
+    <div>🔢 <b>Questions pop up randomly</b> — game pauses while you answer</div>
+    <div>✅ <b>Correct 1st try</b> → +150 pts + ❤️ life back! 🌟</div>
+    <div>✅ <b>Correct</b> → +100 pts, keep running!</div>
+    <div>❌ <b>Wrong / time up</b> → lose a life ❤️</div>
+    <div>🟢 <b>Round 1</b> — Place Value, slow &amp; easy</div>
+    <div>🟡 <b>Round 2</b> — Comparing, faster &amp; more obstacles</div>
+    <div>🔴 <b>Round 3</b> — Rounding, fast &amp; lots of obstacles!</div>
+  </div>
+  <button class="scr-btn" onclick="startRound(1)">▶ START!</button>
+</div>
+
+<!-- ROUND TRANSITION -->
+<div class="scr hide" id="s-round">
+  <div class="round-badge" id="sr-icon">🟢</div>
+  <div class="scr-title" id="sr-title">ROUND 1</div>
+  <div class="scr-sub" id="sr-sub">PLACE VALUE</div>
+  <div class="round-pills">
+    <div class="pill" id="pill1" style="background:#22c55e;color:#fff;">R1</div>
+    <div class="pill" id="pill2" style="background:#f59e0b;color:#fff;">R2</div>
+    <div class="pill" id="pill3" style="background:#ef4444;color:#fff;">R3</div>
+  </div>
+  <div class="scr-info" id="sr-info" style="max-width:380px;"></div>
+  <button class="scr-btn" id="sr-btn" onclick="beginRound()">▶ GO!</button>
+</div>
+
+<!-- GAME OVER -->
+<div class="scr hide" id="s-go">
+  <div style="font-size:44px;margin-bottom:8px">💀</div>
+  <div class="scr-title">GAME OVER</div>
+  <div class="win-stat">SCORE: <span id="go-sc">0</span></div>
+  <div class="win-stat">REACHED: <span id="go-rd">Round 1</span></div>
+  <div class="win-stat">QS CORRECT: <span id="go-qs">0</span></div>
+  <button class="scr-btn" style="margin-top:10px" onclick="location.reload()">▶ TRY AGAIN</button>
+</div>
+
+<!-- WIN -->
+<div class="scr hide" id="s-win">
+  <div style="font-size:44px;margin-bottom:8px">🏆</div>
+  <div class="scr-title">YOU WIN!</div>
+  <div class="win-stat">FINAL SCORE: <span id="win-sc">0</span></div>
+  <div class="win-stat">1ST TRY: <span id="win-ft">0</span> / 36 ⭐</div>
+  <button class="scr-btn" style="margin-top:10px" onclick="location.reload()">▶ PLAY AGAIN</button>
+</div>
+</div>
+
+<script>
+'use strict';
+const cv=document.getElementById('gc');
+const cx=cv.getContext('2d');
+const W=900,H=520,HUD=44;
+const GH=H-HUD;
+const GROUND=GH-60;
+
+// ══════════════════════════════════════
+// QUESTION POOLS — 12 per round, shuffled within each round
+// ══════════════════════════════════════
+function shuffle(a){return[...a].sort(()=>Math.random()-0.5);}
+
+// Round 1 — Place Value + easy decimal↔fraction
+const POOL_R1=[
+  {q:'What is the value of 3 in 4.35?',                a:['3 tenths','3 ones','3 hundredths','3 tens'],          c:0},
+  {q:'What does the digit 7 represent in 2.07?',        a:['7 hundredths','7 tenths','7 ones','7 tens'],           c:0},
+  {q:'Which place is the 5 in 3.58?',                   a:['Tenths','Hundredths','Ones','Tens'],                   c:0},
+  {q:'Which digit is in the tenths place in 4.67?',     a:['6','4','7','0'],                                       c:0},
+  {q:'Which digit is in the hundredths place in 3.52?', a:['2','3','5','1'],                                       c:0},
+  {q:'Write 6 hundredths as a decimal.',                a:['0.06','0.6','0.006','6.0'],                            c:0},
+  // Thousandths
+  {q:'Which digit is in the thousandths place in 3.456?', a:['6','3','4','5'],                                     c:0},
+  {q:'What is the value of 8 in 2.008?',               a:['8 thousandths','8 hundredths','8 tenths','8 ones'],    c:0},
+  {q:'Write 5 thousandths as a decimal.',               a:['0.005','0.05','0.5','5.000'],                          c:0},
+  {q:'Which digit is in the thousandths place in 0.572?', a:['2','5','7','0'],                                     c:0},
+  // Decimal ↔ Fraction (tenths & hundredths)
+  {q:'Express 0.3 as a fraction.',                      a:['3/10','3/100','1/3','30/10'],                          c:0},
+  {q:'Express 7/10 as a decimal.',                      a:['0.7','0.07','7.0','0.007'],                            c:0},
+];
+
+// Round 2 — Comparing & Ordering + thousandths + decimal↔fraction
+const POOL_R2=[
+  {q:'Which is larger: 0.45 or 0.5?',             a:['0.5','0.45','They are equal','Cannot tell'],          c:0},
+  {q:'Which is smaller: 0.08 or 0.1?',            a:['0.08','0.1','They are equal','Cannot tell'],          c:0},
+  {q:'Arrange smallest first: 0.3, 0.03, 0.33',   a:['0.03, 0.3, 0.33','0.3, 0.03, 0.33','0.33, 0.3, 0.03','0.03, 0.33, 0.3'], c:0},
+  {q:'Which is larger: 1.09 or 1.9?',             a:['1.9','1.09','They are equal','Cannot tell'],          c:0},
+  {q:'Which is smaller: 2.45 or 2.54?',           a:['2.45','2.54','They are equal','Cannot tell'],         c:0},
+  {q:'Arrange smallest first: 1.1, 1.01, 1.11',   a:['1.01, 1.1, 1.11','1.1, 1.01, 1.11','1.11, 1.1, 1.01','1.01, 1.11, 1.1'], c:0},
+  {q:'Arrange smallest first: 2.2, 2.02, 2.22',   a:['2.02, 2.2, 2.22','2.2, 2.02, 2.22','2.22, 2.2, 2.02','2.02, 2.22, 2.2'], c:0},
+  // Thousandths comparing
+  {q:'Which is larger: 0.009 or 0.01?',           a:['0.01','0.009','They are equal','Cannot tell'],        c:0},
+  {q:'Which is smaller: 0.100 or 0.099?',         a:['0.099','0.100','They are equal','Cannot tell'],       c:0},
+  {q:'Arrange smallest first: 0.1, 0.01, 0.001',  a:['0.001, 0.01, 0.1','0.01, 0.001, 0.1','0.1, 0.01, 0.001','0.001, 0.1, 0.01'], c:0},
+  // Decimal ↔ Fraction (hundredths)
+  {q:'Express 0.25 as a fraction.',                a:['25/100','25/10','1/4','2/5'],                          c:0},
+  {q:'Express 60/100 as a decimal.',               a:['0.60','0.6','6.0','0.060'],                            c:0},
+];
+
+// Round 3 — Rounding + thousandths + harder decimal↔fraction
+const POOL_R3=[
+  {q:'Round 3.67 to 1 decimal place.',     a:['3.7','3.6','4.0','3.67'],    c:0},
+  {q:'Round 0.45 to 1 decimal place.',     a:['0.5','0.4','1.0','0.45'],    c:0},
+  {q:'Round 2.34 to 1 decimal place.',     a:['2.3','2.4','2.0','2.34'],    c:0},
+  {q:'Round 1.85 to 1 decimal place.',     a:['1.9','1.8','2.0','1.85'],    c:0},
+  {q:'Round 0.349 to 2 decimal places.',   a:['0.35','0.34','0.3','0.349'], c:0},
+  {q:'Round 5.555 to 2 decimal places.',   a:['5.56','5.55','5.6','5.5'],   c:0},
+  {q:'Round 8.96 to 1 decimal place.',     a:['9.0','8.9','9.1','8.96'],    c:0},
+  // Thousandths rounding
+  {q:'Round 3.456 to 2 decimal places.',   a:['3.46','3.45','3.5','3.456'], c:0},
+  {q:'Round 1.2349 to 3 decimal places.',  a:['1.235','1.234','1.23','1.2'],c:0},
+  {q:'Round 4.5678 to 2 decimal places.',  a:['4.57','4.56','4.6','4.5'],   c:0},
+  // Decimal ↔ Fraction (thousandths)
+  {q:'Express 0.008 as a fraction.',               a:['8/1000','8/100','8/10','1/8'],                        c:0},
+  {q:'Express 45/1000 as a decimal.',              a:['0.045','0.45','0.0045','45.0'],                       c:0},
+];
+
+function prepPool(pool){
+  return shuffle(pool).map(q=>{
+    const opts=q.a.map((a,i)=>({a,correct:i===q.c}));
+    const sh=shuffle(opts);
+    return{q:q.q,opts:sh.map(o=>o.a),c:sh.findIndex(o=>o.correct)};
+  });
+}
+
+// ══════════════════════════════════════
+// ROUND CONFIG
+// ══════════════════════════════════════
+const ROUND_CFG=[
+  {num:1,label:'ROUND 1',topic:'Place Value',icon:'🟢',
+   speed:4,obsInterval:180,qInterval:[500,700],
+   col:'#22c55e',progCol:'#22c55e',
+   info:'🟢 Place Value questions<br>🐢 Slow speed — easy obstacles<br>⏱ 15 seconds per question'},
+  {num:2,label:'ROUND 2',topic:'Comparing',icon:'🟡',
+   speed:6,obsInterval:130,qInterval:[380,560],
+   col:'#f59e0b',progCol:'#f59e0b',
+   info:'🟡 Comparing & Ordering questions<br>🏃 Faster speed — more obstacles!<br>⏱ 15 seconds per question'},
+  {num:3,label:'ROUND 3',topic:'Rounding',icon:'🔴',
+   speed:9,obsInterval:90,qInterval:[260,400],
+   col:'#ef4444',progCol:'#ef4444',
+   info:'🔴 Rounding questions<br>🚀 Fast speed — lots of obstacles!<br>⏱ 15 seconds per question'},
+];
+
+const TOTAL_QS_PER_ROUND=12;
+const RUNNER_W=36,RUNNER_H=44,RUNNER_X=130;
+const GRAVITY=0.55,JUMP_VEL=-14;
+
+// ══════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════
+let runner={x:RUNNER_X,y:GROUND-RUNNER_H,vy:0,onGround:true};
+let obstacles=[];
+let score=0,lives=3,qSolved=0,firstTry=0,totalQSolved=0;
+let curRound=1,cfg=ROUND_CFG[0];
+let qPool=[],qIdx=0;
+let qActive=false,qTries=0,qAnswered=false;
+let qtSecs=15,qtInterval=null;
+let nextQFrame=0,nextObsFrame=0;
+let running=false,frameN=0;
+let particles=[];
+let bgStars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*GH*0.7,r:Math.random()*1.4+0.3,b:Math.random()}));
+
+// ══════════════════════════════════════
+// AUDIO
+// ══════════════════════════════════════
+let _ac=null;
+const getAC=()=>{if(!_ac)_ac=new(window.AudioContext||window.webkitAudioContext)();return _ac;};
+function tone(f,t,d,v,w){
+  try{const a=getAC(),o=a.createOscillator(),g=a.createGain();
+  const ts=w!==undefined?w:a.currentTime;o.type=t;o.frequency.value=f;
+  g.gain.setValueAtTime(0,ts);g.gain.linearRampToValueAtTime(v,ts+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001,ts+d);
+  o.connect(g);g.connect(a.destination);o.start(ts);o.stop(ts+d+0.05);}catch(e){}
+}
+const sfxJump=()=>tone(300,'sine',0.1,0.08);
+const sfxOk  =()=>{[523,659,784,1047].forEach((f,i)=>tone(f,'sine',0.12,0.08,getAC().currentTime+i*0.08));};
+const sfxLife =()=>{[784,1047,1319,1568].forEach((f,i)=>tone(f,'sine',0.15,0.1,getAC().currentTime+i*0.07));};
+const sfxBad =()=>{[200,160,120].forEach((f,i)=>tone(f,'sawtooth',0.15,0.1,getAC().currentTime+i*0.07));};
+const sfxQ   =()=>{tone(800,'square',0.07,0.1);tone(1000,'square',0.07,0.09,getAC().currentTime+0.09);};
+const sfxWin =()=>{[523,659,784,880,1047,1318].forEach((f,i)=>tone(f,'sine',0.14,0.1,getAC().currentTime+i*0.09));};
+const sfxRound=()=>{[400,500,650,800].forEach((f,i)=>tone(f,'sine',0.18,0.1,getAC().currentTime+i*0.1));};
+
+// ══════════════════════════════════════
+// INPUT
+// ══════════════════════════════════════
+function doJump(){
+  if(!running||qActive)return;
+  if(runner.onGround){runner.vy=JUMP_VEL;runner.onGround=false;sfxJump();}
+}
+window.addEventListener('keydown',e=>{
+  if((e.code==='Space'||e.code==='ArrowUp')&&!e.repeat){e.preventDefault();doJump();}
+});
+
+// ══════════════════════════════════════
+// OBSTACLES
+// ══════════════════════════════════════
+function spawnObs(){
+  const types=[
+    {h:56,w:32,shape:'cactus'},
+    {h:70,w:28,shape:'wall'},
+    {h:44,w:44,shape:'cactus2'},
+    // Round 2+ extras
+    {h:50,w:24,shape:'spike'},
+    // Round 3+ extras
+    {h:80,w:32,shape:'wall'},
+  ];
+  // Round 1: only first 3; Round 2: first 4; Round 3: all
+  const maxType=curRound===1?3:curRound===2?4:5;
+  const t=types[Math.floor(Math.random()*maxType)];
+  obstacles.push({x:W+60,y:GROUND-t.h,w:t.w,h:t.h,shape:t.shape});
+  // Round 3: sometimes spawn 2 obstacles close together
+  if(curRound===3&&Math.random()<0.35){
+    const t2=types[Math.floor(Math.random()*maxType)];
+    obstacles.push({x:W+60+t.w+60+Math.random()*60,y:GROUND-t2.h,w:t2.w,h:t2.h,shape:t2.shape});
+  }
+}
+
+function drawObs(o){
+  const ox=o.x,oy=o.y+HUD,ow=o.w,oh=o.h;
+  if(o.shape==='cactus'||o.shape==='cactus2'){
+    cx.shadowColor='#22c55e';cx.shadowBlur=8;
+    cx.fillStyle='#16a34a';cx.fillRect(ox+ow/2-6,oy,12,oh);
+    if(o.shape==='cactus'){
+      cx.fillRect(ox,oy+oh*0.3,ow/2-4,10);cx.fillRect(ox,oy+oh*0.1,10,oh*0.22);
+      cx.fillRect(ox+ow/2+4,oy+oh*0.4,ow/2-4,10);cx.fillRect(ox+ow-10,oy+oh*0.2,10,oh*0.22);
+    } else {
+      cx.fillRect(ox,oy+oh*0.35,ow/2-4,8);cx.fillRect(ox,oy+oh*0.15,8,oh*0.22);
+      cx.fillRect(ox+ow/2+4,oy+oh*0.5,ow/2-4,8);cx.fillRect(ox+ow-8,oy+oh*0.3,8,oh*0.22);
+    }
+    cx.fillStyle='#86efac';
+    [-4,0,4].forEach(dx=>{cx.beginPath();cx.moveTo(ox+ow/2+dx,oy-6);cx.lineTo(ox+ow/2+dx-3,oy+2);cx.lineTo(ox+ow/2+dx+3,oy+2);cx.closePath();cx.fill();});
+    cx.shadowBlur=0;
+  } else if(o.shape==='spike'){
+    cx.shadowColor='#ef4444';cx.shadowBlur=8;
+    cx.fillStyle='#dc2626';
+    cx.beginPath();cx.moveTo(ox+ow/2,oy);cx.lineTo(ox+ow,oy+oh);cx.lineTo(ox,oy+oh);cx.closePath();cx.fill();
+    cx.fillStyle='#fca5a5';cx.fillRect(ox+ow/4,oy+oh*0.6,ow/2,4);
+    cx.shadowBlur=0;
+  } else {
+    // Wall
+    cx.shadowColor='#6366f1';cx.shadowBlur=8;
+    cx.fillStyle='#4f46e5';cx.fillRect(ox,oy,ow,oh);
+    const bH=12,bW=14;
+    for(let r=0;r<Math.ceil(oh/bH);r++){
+      const off=r%2===0?0:bW/2;
+      for(let c=-1;c<Math.ceil(ow/bW)+1;c++){
+        cx.fillStyle='rgba(0,0,0,0.25)';cx.fillRect(ox+c*bW+off,oy+r*bH,bW-1,bH-1);
+      }
+    }
+    cx.fillStyle='#6366f1';cx.fillRect(ox,oy,ow,4);
+    cx.shadowBlur=0;
+  }
+}
+
+// ══════════════════════════════════════
+// DRAW
+// ══════════════════════════════════════
+function drawScene(){
+  // Sky — colour shifts by round
+  const cols=[['#0f0f2e','#1e1b4b'],['#1a1200','#2d2000'],['#1a0000','#2e0808']];
+  const [c1,c2]=cols[curRound-1];
+  const sky=cx.createLinearGradient(0,HUD,0,H);sky.addColorStop(0,c1);sky.addColorStop(1,c2);
+  cx.fillStyle=sky;cx.fillRect(0,HUD,W,GH);
+
+  // Stars
+  bgStars.forEach(s=>{
+    const b=0.2+Math.abs(Math.sin(frameN*0.015+s.b*0.1))*0.7;
+    cx.fillStyle=`rgba(165,180,252,${b})`;cx.beginPath();cx.arc(s.x,s.y+HUD,s.r,0,Math.PI*2);cx.fill();
+  });
+
+  // Speed lines
+  cx.strokeStyle=`rgba(${curRound===1?'99,102,241':curRound===2?'245,158,11':'239,68,68'},0.15)`;cx.lineWidth=1;
+  for(let i=0;i<8;i++){
+    const lx=((frameN*cfg.speed*0.3+i*(W/8))%W);
+    cx.beginPath();cx.moveTo(lx,HUD);cx.lineTo(lx-50,H-60);cx.stroke();
+  }
+
+  // Ground
+  cx.fillStyle='#1e1b4b';cx.fillRect(0,HUD+GROUND,W,H-HUD-GROUND);
+  cx.fillStyle=cfg.col+'44';cx.fillRect(0,HUD+GROUND,W,3);
+}
+
+function drawRunner(){
+  const rx=RUNNER_X,ry=runner.y+HUD;
+  cx.fillStyle='rgba(0,0,0,0.3)';cx.beginPath();cx.ellipse(rx+RUNNER_W/2,HUD+GROUND+2,RUNNER_W/2,5,0,0,Math.PI*2);cx.fill();
+  cx.fillStyle='#818cf8';cx.shadowColor='#6366f1';cx.shadowBlur=12;
+  cx.fillRect(rx,ry,RUNNER_W,RUNNER_H);cx.shadowBlur=0;
+  cx.fillStyle='#c7d2fe';cx.fillRect(rx+4,ry+6,RUNNER_W-8,RUNNER_H-14);
+  cx.fillStyle='#1e1b4b';cx.fillRect(rx+7,ry+10,6,7);cx.fillRect(rx+RUNNER_W-13,ry+10,6,7);
+  cx.fillStyle='#fff';cx.fillRect(rx+9,ry+11,2,3);cx.fillRect(rx+RUNNER_W-11,ry+11,2,3);
+  cx.fillStyle='#1e1b4b';cx.fillRect(rx+8,ry+22,RUNNER_W-16,3);
+  const la=Math.sin(frameN*0.25)*6;
+  cx.fillStyle='#6366f1';
+  cx.fillRect(rx+4,ry+RUNNER_H,10,10+la);cx.fillRect(rx+RUNNER_W-14,ry+RUNNER_H,10,10-la);
+  cx.strokeStyle='rgba(165,180,252,0.4)';cx.lineWidth=2;cx.strokeRect(rx,ry,RUNNER_W,RUNNER_H);
+}
+
+function drawParticles(){
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.2;p.life-=0.04;
+    cx.globalAlpha=p.life;cx.fillStyle=p.col;
+    cx.beginPath();cx.arc(p.x,p.y+HUD,p.r,0,Math.PI*2);cx.fill();
+  });
+  cx.globalAlpha=1;
+}
+
+function spawnParticles(x,y,col){
+  for(let i=0;i<12;i++){
+    const a=Math.random()*Math.PI*2,s=2+Math.random()*4;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,col,r:3+Math.random()*4});
+  }
+}
+
+function drawHUD2(){
+  // HUD background
+  cx.fillStyle='rgba(0,0,0,0.75)';cx.fillRect(0,0,W,HUD);
+  cx.fillStyle='#1e1b4b';cx.fillRect(0,HUD-1,W,1);
+
+  // Score — left
+  cx.fillStyle='#a5b4fc';cx.font='bold 9px "Press Start 2P",monospace';
+  cx.textAlign='left';cx.textBaseline='middle';
+  cx.fillText('⭐ '+Math.floor(score),14,HUD/2);
+
+  // Round — centre left
+  cx.textAlign='center';
+  cx.fillStyle='#666';cx.font='bold 8px "Press Start 2P",monospace';
+  cx.fillText('ROUND',W/2-60,HUD/2-6);
+  cx.fillStyle=cfg.col;cx.font='bold 14px "Press Start 2P",monospace';
+  cx.fillText(curRound+' / 3',W/2-60,HUD/2+7);
+
+  // Progress bar — centre
+  const barX=W/2-20, barW=100, barH=8, barY=HUD/2-4;
+  cx.fillStyle='rgba(255,255,255,0.1)';
+  cx.beginPath();cx.roundRect(barX,barY,barW,barH,4);cx.fill();
+  cx.fillStyle=cfg.col;
+  cx.beginPath();cx.roundRect(barX,barY,barW*(qIdx/12),barH,4);cx.fill();
+  cx.fillStyle='#666';cx.font='bold 7px "Press Start 2P",monospace';
+  cx.fillText(qIdx+'/12',barX+barW+6,HUD/2);
+
+  // Lives — right (draw as hearts on canvas)
+  cx.textAlign='right';cx.font='15px serif';cx.textBaseline='middle';
+  const heartsText='❤️'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,3-lives));
+  cx.fillText(heartsText,W-14,HUD/2);
+
+  cx.textAlign='left';cx.textBaseline='alphabetic';
+
+  // Paused overlay
+  if(qActive){
+    cx.fillStyle='rgba(0,0,0,0.5)';cx.fillRect(0,HUD,W,GH);
+    cx.fillStyle=cfg.col+'cc';cx.fillRect(W/2-65,HUD+8,130,26);
+    cx.fillStyle='#fff';cx.font='bold 12px "Press Start 2P",monospace';
+    cx.textAlign='center';cx.fillText('⏸ PAUSED',W/2,HUD+25);cx.textAlign='left';
+  }
+}
+
+// ══════════════════════════════════════
+// UPDATE
+// ══════════════════════════════════════
+function update(){
+  frameN++;
+  if(!qActive){
+    // Runner
+    if(!runner.onGround){
+      runner.vy+=GRAVITY;runner.y+=runner.vy;
+      if(runner.y>=GROUND-RUNNER_H){runner.y=GROUND-RUNNER_H;runner.vy=0;runner.onGround=true;}
+    }
+    // Obstacles
+    obstacles.forEach(o=>o.x-=cfg.speed);
+    obstacles=obstacles.filter(o=>{
+      if(o.x<-o.w-20){score+=5;return false;}
+      // Collision
+      const rx=RUNNER_X,ry=runner.y;
+      if(o.x<rx+RUNNER_W-6&&o.x+o.w>rx+6&&ry+RUNNER_H>o.y+4&&ry<o.y+o.h){
+        spawnParticles(rx+RUNNER_W/2,ry+RUNNER_H/2,'#ef4444');
+        sfxBad();loseLife();return false;
+      }
+      return true;
+    });
+    // Spawn obstacle
+    if(frameN>=nextObsFrame){
+      spawnObs();
+      nextObsFrame=frameN+cfg.obsInterval+Math.floor(Math.random()*40);
+    }
+    // Question timer
+    if(qIdx<TOTAL_QS_PER_ROUND&&frameN>=nextQFrame) triggerQuestion();
+    score+=0.05;
+    updateHUD();
+  }
+}
+
+// ══════════════════════════════════════
+// QUESTION
+// ══════════════════════════════════════
+function triggerQuestion(){
+  if(qIdx>=TOTAL_QS_PER_ROUND)return;
+  qActive=true;qTries=0;qAnswered=false;qtSecs=15;sfxQ();
+  const q=qPool[qIdx];
+  document.getElementById('qp-badge').innerHTML=
+    `🔢 Round ${curRound} — ${cfg.topic}`;
+  document.getElementById('qp-q').innerHTML=q.q;
+  document.getElementById('qp-fb').textContent='';document.getElementById('qp-fb').className='';
+  document.getElementById('qt-s').textContent=15;
+  document.getElementById('qp-tf').style.transition='none';
+  document.getElementById('qp-tf').style.width='100%';
+  setTimeout(()=>{document.getElementById('qp-tf').style.transition='width 15s linear';document.getElementById('qp-tf').style.width='0%';},60);
+  const og=document.getElementById('qp-opts');og.innerHTML='';
+  ['A','B','C','D'].forEach((L,i)=>{
+    if(!q.opts[i])return;
+    const btn=document.createElement('button');btn.className='qo';
+    btn.innerHTML=`<b style="color:#aaa;margin-right:3px">${L}.</b>${q.opts[i]}`;
+    btn.onclick=()=>handleAns(i===q.c,btn);
+    og.appendChild(btn);
+  });
+  document.getElementById('qpanel').style.display='block';
+  if(qtInterval)clearInterval(qtInterval);
+  qtInterval=setInterval(()=>{
+    qtSecs--;document.getElementById('qt-s').textContent=qtSecs;
+    if(qtSecs<=0){clearInterval(qtInterval);timeUp();}
+  },1000);
+}
+
+function scheduleNextQ(){
+  const[mn,mx]=cfg.qInterval;
+  nextQFrame=frameN+mn+Math.floor(Math.random()*(mx-mn));
+}
+
+function timeUp(){
+  document.getElementById('qpanel').style.display='none';
+  qActive=false;sfxBad();
+  spawnParticles(RUNNER_X+RUNNER_W/2,runner.y+RUNNER_H/2,'#f97316');
+  qIdx++;loseLife();scheduleNextQ();updateHUD();
+}
+
+function handleAns(correct,btn){
+  if(qAnswered)return;if(btn.classList.contains('wrong'))return;
+  if(correct){
+    qAnswered=true;clearInterval(qtInterval);
+    document.querySelectorAll('.qo').forEach(b=>b.disabled=true);
+    btn.classList.add('correct');
+    const first=qTries===0;
+    const gainLife=first&&lives<3;
+    document.getElementById('qp-fb').innerHTML=
+      first&&gainLife ? '✔ First try! +150 pts 🌟 +1 ❤️' :
+      first           ? '✔ First try! +150 pts 🌟' :
+                        '✔ Correct! +100 pts';
+    document.getElementById('qp-fb').className='ok';sfxOk();
+    score+=first?150:100;if(first)firstTry++;
+    if(gainLife){lives=Math.min(3,lives+1);sfxLife();}
+    qSolved++;totalQSolved++;qIdx++;updateHUD();
+    spawnParticles(RUNNER_X+RUNNER_W/2,runner.y,'#22c55e');
+    setTimeout(()=>{
+      document.getElementById('qpanel').style.display='none';
+      qActive=false;scheduleNextQ();
+      if(qIdx>=TOTAL_QS_PER_ROUND) roundComplete();
+    },800);
+  } else {
+    qTries++;btn.classList.add('wrong');btn.disabled=true;
+    document.getElementById('qp-fb').innerHTML='✘ Not quite! Try again!';
+    document.getElementById('qp-fb').className='err';sfxBad();
+    setTimeout(()=>{if(!qAnswered)document.getElementById('qp-fb').textContent='';},900);
+  }
+}
+
+// ══════════════════════════════════════
+// LIVES / ROUND COMPLETE
+// ══════════════════════════════════════
+function updateHUD(){
+  // HUD is drawn on canvas in drawHUD2() every frame — nothing to update here
+}
+
+function loseLife(){
+  lives--;
+  if(lives<=0){endGame(false);return;}
+  runner.y=GROUND-RUNNER_H;runner.vy=0;runner.onGround=true;
+}
+
+function roundComplete(){
+  running=false;clearInterval(qtInterval);
+  document.getElementById('qpanel').style.display='none';
+  sfxRound();
+  if(curRound>=3){endGame(true);return;}
+  // Show transition to next round
+  setTimeout(()=>showRoundScreen(curRound+1),400);
+}
+
+function endGame(won){
+  running=false;clearInterval(qtInterval);
+  document.getElementById('qpanel').style.display='none';
+  if(won){
+    sfxWin();
+    document.getElementById('win-sc').textContent=Math.floor(score);
+    document.getElementById('win-ft').textContent=firstTry;
+    document.getElementById('s-win').classList.remove('hide');
+  } else {
+    document.getElementById('go-sc').textContent=Math.floor(score);
+    document.getElementById('go-rd').textContent='Round '+curRound;
+    document.getElementById('go-qs').textContent=totalQSolved;
+    document.getElementById('s-go').classList.remove('hide');
+  }
+}
+
+// ══════════════════════════════════════
+// ROUND SCREENS
+// ══════════════════════════════════════
+function showRoundScreen(rNum){
+  const c=ROUND_CFG[rNum-1];
+  document.getElementById('sr-icon').textContent=c.icon;
+  document.getElementById('sr-title').textContent=c.label;
+  document.getElementById('sr-sub').textContent=c.topic.toUpperCase();
+  document.getElementById('sr-info').innerHTML=c.info;
+  // Pills
+  [1,2,3].forEach(n=>{
+    const el=document.getElementById('pill'+n);
+    el.classList.toggle('done',n<rNum);
+    el.classList.toggle('active',n===rNum);
+  });
+  document.getElementById('s-round').classList.remove('hide');
+}
+
+function beginRound(){
+  running=false; // stop old loop
+  document.getElementById('s-round').classList.add('hide');
+  setTimeout(()=>startRound(curRound+1),50);
+}
+
+// ══════════════════════════════════════
+// MAIN LOOP
+// ══════════════════════════════════════
+function loop(){
+  if(!running)return;
+  update();
+  drawScene();
+  obstacles.forEach(drawObs);
+  drawRunner();
+  drawParticles();
+  drawHUD2();
+  requestAnimationFrame(loop);
+}
+
+// ══════════════════════════════════════
+// START ROUND
+// ══════════════════════════════════════
+function startRound(rNum){
+  try{getAC().resume();}catch(e){}
+  // Hide all screens
+  ['s-title','s-round','s-go','s-win'].forEach(id=>
+    document.getElementById(id).classList.add('hide'));
+
+  curRound=rNum;cfg=ROUND_CFG[rNum-1];
+  qPool=prepPool(rNum===1?POOL_R1:rNum===2?POOL_R2:POOL_R3);
+  qIdx=0;qSolved=0;qActive=false;
+  obstacles=[];particles=[];frameN=0;
+  runner.y=GROUND-RUNNER_H;runner.vy=0;runner.onGround=true;
+
+  // First question after a few seconds
+  const[mn,mx]=cfg.qInterval;
+  nextQFrame=mn+Math.floor(Math.random()*(mx-mn));
+  nextObsFrame=120;
+
+  // HUD drawn on canvas — no HTML elements to update
+  
+  updateHUD();
+  running=true;
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
